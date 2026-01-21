@@ -1,6 +1,6 @@
 'use client'
 
-import { projectList, ProjectProps, personalInfo, resumeList, ResumeData } from '../constants';
+ import { ProjectProps, resumeList, ResumeData } from '../constants';
 import { useRef, useState } from 'react';
 import jsPDF from 'jspdf';
 import * as htmlToImage from 'html-to-image';
@@ -9,6 +9,15 @@ export default function ResumePage() {
   const resumeRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [currentResumeIndex, setCurrentResumeIndex] = useState(0);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+  const [previewImage, setPreviewImage] = useState('');
+  const [pdfSettings, setPdfSettings] = useState({
+    format: 'a4',
+    orientation: 'portrait',
+    width: 210,
+    height: 297,
+    margin: 0
+  });
   
   const currentResume = resumeList[currentResumeIndex];
   
@@ -20,49 +29,60 @@ export default function ResumePage() {
     setCurrentResumeIndex((prev) => (prev < resumeList.length - 1 ? prev + 1 : 0));
   };
 
+  const handlePreviewPDF = async () => {
+    if (!resumeRef.current) return;
+    setIsLoading(true);
+    try {
+      const dataUrl = await htmlToImage.toJpeg(resumeRef.current, {
+        quality: 1,
+        backgroundColor: '#fff'
+      });
+      setPreviewImage(dataUrl);
+      setIsPreviewModalOpen(true);
+    } catch (error) {
+      console.error('PDF预览生成失败:', error);
+      alert('PDF预览生成失败，请稍后重试');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleDownloadPDF = async () => {
     if (!resumeRef.current) return;
     setIsLoading(true);
     try {
-      // 用 html-to-image 生成整张图片
       const dataUrl = await htmlToImage.toJpeg(resumeRef.current, {
         quality: 1,
         backgroundColor: '#fff'
       });
 
-      // 创建图片对象
       const img = new window.Image();
       img.src = dataUrl;
       await new Promise((resolve) => { img.onload = resolve; });
 
-      const pdf = new jsPDF('p', 'mm', 'a4');
+      const orientation = pdfSettings.orientation === 'portrait' ? 'p' : 'l';
+      const pdf = new jsPDF(orientation, 'mm', pdfSettings.format);
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
 
-      // 像素转毫米（假设 96dpi）
       const pxToMm = 0.264583;
       const imgWidthMm = img.width * pxToMm;
       const imgHeightMm = img.height * pxToMm;
 
-      // 缩放比例，宽度适配 PDF
       const scale = pageWidth / imgWidthMm;
       const scaledImgHeightMm = imgHeightMm * scale;
 
-      // 每页内容高度（mm）
-      const pageContentHeight = pageHeight;
+      const pageContentHeight = pageHeight - pdfSettings.margin * 2;
 
-      // 计算总页数
       const totalPages = Math.ceil(scaledImgHeightMm / pageContentHeight);
 
       for (let page = 0; page < totalPages; page++) {
         if (page > 0) pdf.addPage();
 
-        // 计算当前页在原图上的起始像素和高度
         const sHeightPx = Math.floor(pageContentHeight / scale / pxToMm);
         const sY = page * sHeightPx;
         const sHeight = Math.min(sHeightPx, img.height - sY);
 
-        // 创建临时 canvas 裁剪当前页
         const pageCanvas = document.createElement('canvas');
         pageCanvas.width = img.width;
         pageCanvas.height = sHeight;
@@ -76,13 +96,12 @@ export default function ResumePage() {
         }
         const pageImgData = pageCanvas.toDataURL('image/jpeg', 1.0);
 
-        // 插入 PDF
         pdf.addImage(
           pageImgData,
           'JPEG',
-          0,
-          0,
-          pageWidth,
+          pdfSettings.margin,
+          pdfSettings.margin,
+          pageWidth - pdfSettings.margin * 2,
           (sHeight * pxToMm) * scale
         );
       }
@@ -94,6 +113,29 @@ export default function ResumePage() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSettingsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setPdfSettings(prev => ({
+      ...prev,
+      [name]: name === 'width' || name === 'height' || name === 'margin' ? parseFloat(value) : value
+    }));
+  };
+
+  const handleFormatChange = (format: string) => {
+    const formats: Record<string, { width: number; height: number }> = {
+      'a4': { width: 210, height: 297 },
+      'letter': { width: 216, height: 279 },
+      'legal': { width: 216, height: 356 },
+      'tabloid': { width: 279, height: 432 }
+    };
+    setPdfSettings(prev => ({
+      ...prev,
+      format,
+      width: formats[format].width,
+      height: formats[format].height
+    }));
   };
 
   return (
@@ -197,25 +239,44 @@ export default function ResumePage() {
         简历 {currentResumeIndex + 1} / {resumeList.length}
       </div>
 
-      <button
-        onClick={handleDownloadPDF}
-        disabled={isLoading}
-        className="absolute right-10 top-10 z-10"
-        style={{
-          background: isLoading ? '#93c5fd' : '#2563eb',
-          color: '#fff',
-          padding: '8px 16px',
-          borderRadius: '8px',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-          fontSize: '0.875rem',
-          fontWeight: 500,
-          transition: 'background 0.2s',
-          cursor: isLoading ? 'not-allowed' : 'pointer',
-          marginRight: '80px'
-        }}
-      >
-        {isLoading ? '生成中...' : '下载 PDF'}
-      </button>
+      <div className="absolute right-10 top-10 z-10 flex gap-4">
+        <button
+          onClick={handlePreviewPDF}
+          disabled={isLoading}
+          className=""
+          style={{
+            background: isLoading ? '#93c5fd' : '#2563eb',
+            color: '#fff',
+            padding: '8px 16px',
+            borderRadius: '8px',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+            fontSize: '0.875rem',
+            fontWeight: 500,
+            transition: 'background 0.2s',
+            cursor: isLoading ? 'not-allowed' : 'pointer'
+          }}
+        >
+          {isLoading ? '生成中...' : '预览 PDF'}
+        </button>
+        <button
+          onClick={handleDownloadPDF}
+          disabled={isLoading}
+          className=""
+          style={{
+            background: isLoading ? '#93c5fd' : '#2563eb',
+            color: '#fff',
+            padding: '8px 16px',
+            borderRadius: '8px',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+            fontSize: '0.875rem',
+            fontWeight: 500,
+            transition: 'background 0.2s',
+            cursor: isLoading ? 'not-allowed' : 'pointer'
+          }}
+        >
+          {isLoading ? '生成中...' : '下载 PDF'}
+        </button>
+      </div>
       <div
         ref={resumeRef}
         style={{
@@ -303,6 +364,217 @@ export default function ResumePage() {
           </Section>
         )}
       </div>
+
+      {/* PDF 预览模态框 */}
+      {isPreviewModalOpen && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0, 0, 0, 0.8)',
+          zIndex: 1000,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center'
+        }}>
+          <div style={{
+            background: 'white',
+            borderRadius: '8px',
+            padding: '20px',
+            maxWidth: '90%',
+            maxHeight: '90%',
+            overflow: 'auto'
+          }}>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '20px'
+            }}>
+              <h2 style={{ margin: 0, fontSize: '24px', color: '#333' }}>PDF 预览与设置</h2>
+              <button
+                onClick={() => setIsPreviewModalOpen(false)}
+                style={{
+                  background: '#dc2626',
+                  color: 'white',
+                  border: 'none',
+                  padding: '8px 16px',
+                  borderRadius: '4px',
+                  cursor: 'pointer'
+                }}
+              >
+                关闭
+              </button>
+            </div>
+
+            {/* 设置面板 */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gap: '20px',
+              marginBottom: '20px'
+            }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>纸张格式</label>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {['a4', 'letter', 'legal', 'tabloid'].map(format => (
+                    <button
+                      key={format}
+                      onClick={() => handleFormatChange(format)}
+                      style={{
+                        background: pdfSettings.format === format ? '#2563eb' : '#e5e7eb',
+                        color: pdfSettings.format === format ? 'white' : '#374151',
+                        border: 'none',
+                        padding: '6px 12px',
+                        borderRadius: '4px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {format.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>方向</label>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    onClick={() => setPdfSettings(prev => ({ ...prev, orientation: 'portrait' }))}
+                    style={{
+                      background: pdfSettings.orientation === 'portrait' ? '#2563eb' : '#e5e7eb',
+                      color: pdfSettings.orientation === 'portrait' ? 'white' : '#374151',
+                      border: 'none',
+                      padding: '6px 12px',
+                      borderRadius: '4px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    纵向
+                  </button>
+                  <button
+                    onClick={() => setPdfSettings(prev => ({ ...prev, orientation: 'landscape' }))}
+                    style={{
+                      background: pdfSettings.orientation === 'landscape' ? '#2563eb' : '#e5e7eb',
+                      color: pdfSettings.orientation === 'landscape' ? 'white' : '#374151',
+                      border: 'none',
+                      padding: '6px 12px',
+                      borderRadius: '4px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    横向
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
+                  边距 (mm): {pdfSettings.margin}
+                </label>
+                <input
+                  type="range"
+                  name="margin"
+                  min="0"
+                  max="20"
+                  step="1"
+                  value={pdfSettings.margin}
+                  onChange={handleSettingsChange}
+                  style={{ width: '100%' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
+                  宽度 (mm): {pdfSettings.width}
+                </label>
+                <input
+                  type="number"
+                  name="width"
+                  min="100"
+                  max="500"
+                  value={pdfSettings.width}
+                  onChange={handleSettingsChange}
+                  style={{ width: '100%', padding: '6px', border: '1px solid #d1d5db', borderRadius: '4px' }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
+                  高度 (mm): {pdfSettings.height}
+                </label>
+                <input
+                  type="number"
+                  name="height"
+                  min="100"
+                  max="500"
+                  value={pdfSettings.height}
+                  onChange={handleSettingsChange}
+                  style={{ width: '100%', padding: '6px', border: '1px solid #d1d5db', borderRadius: '4px' }}
+                />
+              </div>
+            </div>
+
+            {/* 预览区域 */}
+            <div style={{
+              textAlign: 'center',
+              marginBottom: '20px'
+            }}>
+              <h3 style={{ marginBottom: '10px', fontSize: '18px', color: '#333' }}>预览</h3>
+              {previewImage && (
+                <div style={{
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '4px',
+                  padding: '10px',
+                  display: 'inline-block'
+                }}>
+                  <img
+                    src={previewImage}
+                    alt="PDF 预览"
+                    style={{ maxWidth: '100%', height: 'auto' }}
+                  />
+                </div>
+              )}
+            </div>
+
+            <div style={{
+              display: 'flex',
+              justifyContent: 'center',
+              gap: '20px'
+            }}>
+              <button
+                onClick={() => setIsPreviewModalOpen(false)}
+                style={{
+                  background: '#e5e7eb',
+                  color: '#374151',
+                  border: 'none',
+                  padding: '10px 20px',
+                  borderRadius: '4px',
+                  cursor: 'pointer'
+                }}
+              >
+                取消
+              </button>
+              <button
+                onClick={handleDownloadPDF}
+                disabled={isLoading}
+                style={{
+                  background: isLoading ? '#93c5fd' : '#2563eb',
+                  color: 'white',
+                  border: 'none',
+                  padding: '10px 20px',
+                  borderRadius: '4px',
+                  cursor: isLoading ? 'not-allowed' : 'pointer'
+                }}
+              >
+                {isLoading ? '生成中...' : '下载 PDF'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
