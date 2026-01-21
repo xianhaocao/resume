@@ -1,14 +1,16 @@
 'use client'
 
- import { ProjectProps, resumeList } from '../constants';
+ import { ProjectProps, resumeList, ResumeData } from '../constants';
 import { useRef, useState } from 'react';
 import jsPDF from 'jspdf';
 import * as htmlToImage from 'html-to-image';
+import AIConversationAssistant from './AIConversationAssistant';
 
 export default function ResumePage() {
   const resumeRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [currentResumeIndex, setCurrentResumeIndex] = useState(0);
+  const [resumes, setResumes] = useState<ResumeData[]>(resumeList);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
   const [pdfSettings, setPdfSettings] = useState({
@@ -19,14 +21,21 @@ export default function ResumePage() {
     margin: 0
   });
   
-  const currentResume = resumeList[currentResumeIndex];
+  const currentResume = resumes[currentResumeIndex];
+  
+  const handleResumeUpdate = (updatedResume: ResumeData) => {
+    console.log('Received updated resume:', updatedResume);
+    const updatedResumes = [...resumes];
+    updatedResumes[currentResumeIndex] = updatedResume;
+    setResumes(updatedResumes);
+  };
   
   const handlePrevResume = () => {
-    setCurrentResumeIndex((prev) => (prev > 0 ? prev - 1 : resumeList.length - 1));
+    setCurrentResumeIndex((prev) => (prev > 0 ? prev - 1 : resumes.length - 1));
   };
   
   const handleNextResume = () => {
-    setCurrentResumeIndex((prev) => (prev < resumeList.length - 1 ? prev + 1 : 0));
+    setCurrentResumeIndex((prev) => (prev < resumes.length - 1 ? prev + 1 : 0));
   };
 
   const handlePreviewPDF = async () => {
@@ -255,7 +264,7 @@ export default function ResumePage() {
           boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)'
         }}
       >
-        简历 {currentResumeIndex + 1} / {resumeList.length}
+        简历 {currentResumeIndex + 1} / {resumes.length}
       </div>
 
       <div className="absolute right-10 top-10 z-10 flex gap-4">
@@ -611,6 +620,12 @@ export default function ResumePage() {
           </div>
         </div>
       )}
+      
+      {/* AI对话助手 */}
+      <AIConversationAssistant 
+        resume={currentResume} 
+        onResumeUpdate={handleResumeUpdate} 
+      />
     </div>
   );
 }
