@@ -1,6 +1,6 @@
 'use client'
 
- import { ProjectProps, resumeList, ResumeData } from '../constants';
+ import { ProjectProps, resumeList } from '../constants';
 import { useRef, useState } from 'react';
 import jsPDF from 'jspdf';
 import * as htmlToImage from 'html-to-image';
@@ -42,6 +42,23 @@ export default function ResumePage() {
     } catch (error) {
       console.error('PDF预览生成失败:', error);
       alert('PDF预览生成失败，请稍后重试');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRegeneratePreview = async () => {
+    if (!resumeRef.current) return;
+    setIsLoading(true);
+    try {
+      const dataUrl = await htmlToImage.toJpeg(resumeRef.current, {
+        quality: 1,
+        backgroundColor: '#fff'
+      });
+      setPreviewImage(dataUrl);
+    } catch (error) {
+      console.error('PDF预览重新生成失败:', error);
+      alert('PDF预览重新生成失败，请稍后重试');
     } finally {
       setIsLoading(false);
     }
@@ -119,6 +136,7 @@ export default function ResumePage() {
     const { name, value } = e.target;
     setPdfSettings(prev => ({
       ...prev,
+      format: name === 'width' || name === 'height' ? 'custom' : prev.format,
       [name]: name === 'width' || name === 'height' || name === 'margin' ? parseFloat(value) : value
     }));
   };
@@ -133,6 +151,7 @@ export default function ResumePage() {
     setPdfSettings(prev => ({
       ...prev,
       format,
+      orientation: 'portrait',
       width: formats[format].width,
       height: formats[format].height
     }));
@@ -522,7 +541,24 @@ export default function ResumePage() {
               textAlign: 'center',
               marginBottom: '20px'
             }}>
-              <h3 style={{ marginBottom: '10px', fontSize: '18px', color: '#333' }}>预览</h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <h3 style={{ margin: 0, fontSize: '18px', color: '#333' }}>预览</h3>
+                <button
+                  onClick={handleRegeneratePreview}
+                  disabled={isLoading}
+                  style={{
+                    background: isLoading ? '#93c5fd' : '#2563eb',
+                    color: 'white',
+                    border: 'none',
+                    padding: '6px 12px',
+                    borderRadius: '4px',
+                    cursor: isLoading ? 'not-allowed' : 'pointer',
+                    fontSize: '14px'
+                  }}
+                >
+                  {isLoading ? '重新生成中...' : '重新生成预览'}
+                </button>
+              </div>
               {previewImage && (
                 <div style={{
                   border: '1px solid #e5e7eb',
