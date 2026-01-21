@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JavaScript二叉树可视化</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .control-panel {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        .tree-container {
+            flex: 2;
+            min-width: 500px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            position: relative;
+            min-height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tree-svg {
+            width: 100%;
+            height: 100%;
+        }
+        .panel-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        button {
+            background: linear-gradient(to right, #4776E6, #8E54E9);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+        .button-group button {
+            flex: 1;
+        }
+        .traversal-result {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            min-height: 60px;
+        }
+        .traversal-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        .node-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+        .highlight {
+            color: #FFD700;
+            font-weight: bold;
+        }
+        .node {
+            fill: #4776E6;
+            stroke: white;
+            stroke-width: 2;
+            r: 20;
+        }
+        .node.highlight {
+            fill: #FFD700;
+        }
+        .node-text {
+            fill: white;
+            font-size: 14px;
+            text-anchor: middle;
+            dominant-baseline: central;
+            font-weight: bold;
+        }
+        .edge {
+            stroke: rgba(255, 255, 255, 0.7);
+            stroke-width: 2;
+            fill: none;
+        }
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            .control-panel, .tree-container {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌳 JavaScript二叉树可视化</h1>
+            <p class="subtitle">交互式学习二叉树数据结构及其操作</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="control-panel">
+                <h2 class="panel-title">操作面板</h2>
+                
+                <div class="input-group">
+                    <label for="nodeValue">节点值 (1-99):</label>
+                    <input type="number" id="nodeValue" min="1" max="99" placeholder="输入节点值">
+                </div>
+                
+                <div class="button-group">
+                    <button id="insertBtn">插入节点</button>
+                    <button id="deleteBtn">删除节点</button>
+                </div>
+                
+                <div class="input-group">
+                    <label for="traversalType">遍历方式:</label>
+                    <select id="traversalType">
+                        <option value="inorder">中序遍历</option>
+                        <option value="preorder">前序遍历</option>
+                        <option value="postorder">后序遍历</option>
+                        <option value="levelorder">层次遍历</option>
+                    </select>
+                </div>
+                
+                <button id="traverseBtn">执行遍历</button>
+                <button id="clearBtn">清空二叉树</button>
+                <button id="randomTreeBtn">生成随机二叉树</button>
+                
+                <div class="traversal-result">
+                    <div class="traversal-title">遍历结果:</div>
+                    <div id="traversalOutput">暂无遍历数据</div>
+                </div>
+                
+                <div class="node-info">
+                    <div class="traversal-title">二叉树信息:</div>
+                    <div id="treeInfo">节点数量: 0 | 树高度: 0</div>
+                </div>
+            </div>
+            
+            <div class="tree-container">
+                <svg class="tree-svg" id="treeSvg"></svg>
+            </div>
+        </div>
+        
+        <footer>
+            <p>JavaScript二叉树实现 | 使用SVG可视化 | 支持插入、删除、遍历操作</p>
+        </footer>
+    </div>
+
+    <script>
+        // 二叉树节点类
+        class TreeNode {
+            constructor(value) {
+                this.value = value;
+                this.left = null;
+                this.right = null;
+                this.x = 0;
+                this.y = 0;
+                this.highlight = false;
+                this.id = `node-${value}-${Math.random().toString(36).substr(2, 9)}`;
+            }
+        }
+
+        // 二叉树类
+        class BinaryTree {
+            constructor() {
+                this.root = null;
+                this.traversalResult = [];
+            }
+
+            // 插入节点
+            insert(value) {
+                const newNode = new TreeNode(value);
+                
+                if (this.root === null) {
+                    this.root = newNode;
+                } else {
+                    this.insertNode(this.root, newNode);
+                }
+            }
+
+            insertNode(node, newNode) {
+                if (newNode.value < node.value) {
+                    if (node.left === null) {
+                        node.left = newNode;
+                    } else {
+                        this.insertNode(node.left, newNode);
+                    }
+                } else {
+                    if (node.right === null) {
+                        node.right = newNode;
+                    } else {
+                        this.insertNode(node.right, newNode);
+                    }
+                }
+            }
+
+            // 删除节点
+            remove(value) {
+                this.root = this.removeNode(this.root, value);
+            }
+
+            removeNode(node, value) {
+                if (node === null) {
+                    return null;
+                } else if (value < node.value) {
+                    node.left = this.removeNode(node.left, value);
+                    return node;
+                } else if (value > node.value) {
+                    node.right = this.removeNode(node.right, value);
+                    return node;
+                } else {
+                    // 找到要删除的节点
+                    if (node.left === null && node.right === null) {
+                        // 叶子节点
+                        node = null;
+                        return node;
+                    }
+                    
+                    if (node.left === null) {
+                        // 只有右子节点
+                        node = node.right;
+                        return node;
+                    } else if (node.right === null) {
+                        // 只有左子节点
+                        node = node.left;
+                        return node;
+                    }
+                    
+                    // 有两个子节点
+                    const minNode = this.findMinNode(node.right);
+                    node.value = minNode.value;
+                    node.right = this.removeNode(node.right, minNode.value);
+                    return node;
+                }
+            }
+
+            findMinNode(node) {
+                if (node.left === null) {
+                    return node;
+                } else {
+                    return this.findMinNode(node.left);
+                }
+            }
+
+            // 中序遍历
+            inorder(node = this.root) {
+                if (node !== null) {
+                    this.inorder(node.left);
+                    this.traversalResult.push(node.value);
+                    this.inorder(node.right);
+                }
+            }
+
+            // 前序遍历
+            preorder(node = this.root) {
+                if (node !== null) {
+                    this.traversalResult.push(node.value);
+                    this.preorder(node.left);
+                    this.preorder(node.right);
+                }
+            }
+
+            // 后序遍历
+            postorder(node = this.root) {
+                if (node !== null) {
+                    this.postorder(node.left);
+                    this.postorder(node.right);
+                    this.traversalResult.push(node.value);
+                }
+            }
+
+            // 层次遍历
+            levelorder() {
+                if (this.root === null) return;
+                
+                const queue = [this.root];
+                
+                while (queue.length > 0) {
+                    const node = queue.shift();
+                    this.traversalResult.push(node.value);
+                    
+                    if (node.left !== null) {
+                        queue.push(node.left);
+                    }
+                    
+                    if (node.right !== null) {
+                        queue.push(node.right);
+                    }
+                }
+            }
+
+            // 获取树的高度
+            getHeight(node = this.root) {
+                if (node === null) {
+                    return 0;
+                }
+                
+                const leftHeight = this.getHeight(node.left);
+                const rightHeight = this.getHeight(node.right);
+                
+                return Math.max(leftHeight, rightHeight) + 1;
+            }
+
+            // 获取节点数量
+            getNodeCount(node = this.root) {
+                if (node === null) {
+                    return 0;
+                }
+                
+                return 1 + this.getNodeCount(node.left) + this.getNodeCount(node.right);
+            }
+
+            // 清空树
+            clear() {
+                this.root = null;
+            }
+
+            // 生成随机树
+            generateRandomTree(count = 10) {
+                this.clear();
+                const values = new Set();
+                
+                while (values.size < count) {
+                    const value = Math.floor(Math.random() * 99) + 1;
+                    values.add(value);
+                }
+                
+                values.forEach(value => this.insert(value));
+            }
+        }
+
+        // 树可视化类
+        class TreeVisualizer {
+            constructor(svgElement, tree) {
+                this.svg = svgElement;
+                this.tree = tree;
+                this.nodeRadius = 20;
+                this.horizontalSpacing = 50;
+                this.verticalSpacing = 70;
+                
+                this.update();
+            }
+
+            // 计算节点位置
+            calculatePositions() {
+                if (this.tree.root === null) return;
+                
+                const treeHeight = this.tree.getHeight();
+                const maxWidth = Math.pow(2, treeHeight - 1) * (this.nodeRadius * 2 + this.horizontalSpacing);
+                
+                this.calculateNodePosition(this.tree.root, this.svg.clientWidth / 2, 50, maxWidth / 2, 1, treeHeight);
+            }
+
+            calculateNodePosition(node, x, y, offset, level, maxLevel) {
+                if (node === null) return;
+                
+                node.x = x;
+                node.y = y;
+                
+                const verticalOffset = this.verticalSpacing;
+                const horizontalOffset = offset / 2;
+                
+                if (node.left !== null) {
+                    this.calculateNodePosition(node.left, x - horizontalOffset, y + verticalOffset, horizontalOffset, level + 1, maxLevel);
+                }
+                
+                if (node.right !== null) {
+                    this.calculateNodePosition(node.right, x + horizontalOffset, y + verticalOffset, horizontalOffset, level + 1, maxLevel);
+                }
+            }
+
+            // 绘制树
+            draw() {
+                // 清空SVG
+                this.svg.innerHTML = '';
+                
+                if (this.tree.root === null) {
+                    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    text.setAttribute("x", this.svg.clientWidth / 2);
+                    text.setAttribute("y", this.svg.clientHeight / 2);
+                    text.setAttribute("text-anchor", "middle");
+                    text.setAttribute("fill", "white");
+                    text.setAttribute("font-size", "20");
+                    text.textContent = "二叉树为空，请添加节点";
+                    this.svg.appendChild(text);
+                    return;
+                }
+                
+                this.calculatePositions();
+                this.drawConnections(this.tree.root);
+                this.drawNodes(this.tree.root);
+            }
+
+            // 绘制节点连接
+            drawConnections(node) {
+                if (node === null) return;
+                
+                if (node.left !== null) {
+                    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line.setAttribute("x1", node.x);
+                    line.setAttribute("y1", node.y);
+                    line.setAttribute("x2", node.left.x);
+                    line.setAttribute("y2", node.left.y);
+                    line.setAttribute("class", "edge");
+                    this.svg.appendChild(line);
+                    this.drawConnections(node.left);
+                }
+                
+                if (node.right !== null) {
+                    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line.setAttribute("x1", node.x);
+                    line.setAttribute("y1", node.y);
+                    line.setAttribute("x2", node.right.x);
+                    line.setAttribute("y2", node.right.y);
+                    line.setAttribute("class", "edge");
+                    this.svg.appendChild(line);
+                    this.drawConnections(node.right);
+                }
+            }
+
+            // 绘制节点
+            drawNodes(node) {
+                if (node === null) return;
+                
+                // 绘制节点圆
+                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                circle.setAttribute("cx", node.x);
+                circle.setAttribute("cy", node.y);
+                circle.setAttribute("r", this.nodeRadius);
+                circle.setAttribute("class", node.highlight ? "node highlight" : "node");
+                circle.setAttribute("id", node.id);
+                this.svg.appendChild(circle);
+                
+                // 绘制节点值
+                const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                text.setAttribute("x", node.x);
+                text.setAttribute("y", node.y);
+                text.setAttribute("class", "node-text");
+                text.textContent = node.value;
+                this.svg.appendChild(text);
+                
+                // 递归绘制子节点
+                this.drawNodes(node.left);
+                this.drawNodes(node.right);
+            }
+
+            // 更新可视化
+            update() {
+                this.draw();
+            }
+
+            // 高亮节点
+            highlightNode(value) {
+                this.clearHighlights();
+                this.highlightNodeRecursive(this.tree.root, value);
+                this.update();
+            }
+
+            highlightNodeRecursive(node, value) {
+                if (node === null) return false;
+                
+                if (node.value === value) {
+                    node.highlight = true;
+                    return true;
+                }
+                
+                if (this.highlightNodeRecursive(node.left, value) || 
+                    this.highlightNodeRecursive(node.right, value)) {
+                    node.highlight = true;
+                    return true;
+                }
+                
+                return false;
+            }
+
+            // 清除高亮
+            clearHighlights() {
+                this.clearHighlightsRecursive(this.tree.root);
+            }
+
+            clearHighlightsRecursive(node) {
+                if (node === null) return;
+                
+                node.highlight = false;
+                this.clearHighlightsRecursive(node.left);
+                this.clearHighlightsRecursive(node.right);
+            }
+
+            // 高亮遍历过程
+            async highlightTraversal(order) {
+                this.clearHighlights();
+                this.tree.traversalResult = [];
+                
+                const values = [];
+                
+                if (order === 'inorder') {
+                    this.inorderTraversalWithHighlight(this.tree.root, values);
+                } else if (order === 'preorder') {
+                    this.preorderTraversalWithHighlight(this.tree.root, values);
+                } else if (order === 'postorder') {
+                    this.postorderTraversalWithHighlight(this.tree.root, values);
+                } else if (order === 'levelorder') {
+                    this.levelorderTraversalWithHighlight(values);
+                }
+                
+                // 逐步显示遍历过程
+                const outputElement = document.getElementById('traversalOutput');
+                outputElement.innerHTML = '';
+                
+                for (let i = 0; i < values.length; i++) {
+                    await this.highlightStep(values[i], outputElement, i);
+                }
+                
+                // 遍历完成后清除高亮
+                setTimeout(() => {
+                    this.clearHighlights();
+                    this.update();
+                }, 1000);
+            }
+
+            async highlightStep(value, outputElement, index) {
+                return new Promise(resolve => {
+                    setTimeout(() => {
+                        this.highlightNode(value);
+                        outputElement.innerHTML += (index > 0 ? ' → ' : '') + `<span class="highlight">${value}</span>`;
+                        resolve();
+                    }, 800);
+                });
+            }
+
+            inorderTraversalWithHighlight(node, values) {
+                if (node === null) return;
+                
+                this.inorderTraversalWithHighlight(node.left, values);
+                values.push(node.value);
+                this.inorderTraversalWithHighlight(node.right, values);
+            }
+
+            preorderTraversalWithHighlight(node, values) {
+                if (node === null) return;
+                
+                values.push(node.value);
+                this.preorderTraversalWithHighlight(node.left, values);
+                this.preorderTraversalWithHighlight(node.right, values);
+            }
+
+            postorderTraversalWithHighlight(node, values) {
+                if (node === null) return;
+                
+                this.postorderTraversalWithHighlight(node.left, values);
+                this.postorderTraversalWithHighlight(node.right, values);
+                values.push(node.value);
+            }
+
+            levelorderTraversalWithHighlight(values) {
+                if (this.tree.root === null) return;
+                
+                const queue = [this.tree.root];
+                
+                while (queue.length > 0) {
+                    const node = queue.shift();
+                    values.push(node.value);
+                    
+                    if (node.left !== null) {
+                        queue.push(node.left);
+                    }
+                    
+                    if (node.right !== null) {
+                        queue.push(node.right);
+                    }
+                }
+            }
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            const tree = new BinaryTree();
+            const svg = document.getElementById('treeSvg');
+            const visualizer = new TreeVisualizer(svg, tree);
+            
+            // 插入节点
+            document.getElementById('insertBtn').addEventListener('click', () => {
+                const value = parseInt(document.getElementById('nodeValue').value);
+                
+                if (isNaN(value) || value < 1 || value > 99) {
+                    alert('请输入1-99之间的有效数字');
+                    return;
+                }
+                
+                tree.insert(value);
+                visualizer.update();
+                updateTreeInfo();
+                document.getElementById('nodeValue').value = '';
+            });
+            
+            // 删除节点
+            document.getElementById('deleteBtn').addEventListener('click', () => {
+                const value = parseInt(document.getElementById('nodeValue').value);
+                
+                if (isNaN(value)) {
+                    alert('请输入有效的数字');
+                    return;
+                }
+                
+                tree.remove(value);
+                visualizer.update();
+                updateTreeInfo();
+                document.getElementById('nodeValue').value = '';
+            });
+            
+            // 执行遍历
+            document.getElementById('traverseBtn').addEventListener('click', () => {
+                const traversalType = document.getElementById('traversalType').value;
+                visualizer.highlightTraversal(traversalType);
+            });
+            
+            // 清空二叉树
+            document.getElementById('clearBtn').addEventListener('click', () => {
+                tree.clear();
+                visualizer.update();
+                document.getElementById('traversalOutput').innerHTML = '暂无遍历数据';
+                updateTreeInfo();
+            });
+            
+            // 生成随机二叉树
+            document.getElementById('randomTreeBtn').addEventListener('click', () => {
+                tree.generateRandomTree(10);
+                visualizer.update();
+                updateTreeInfo();
+            });
+            
+            // 更新树信息
+            function updateTreeInfo() {
+                const nodeCount = tree.getNodeCount();
+                const height = tree.getHeight();
+                document.getElementById('treeInfo').innerHTML = 
+                    `节点数量: ${nodeCount} | 树高度: ${height}`;
+            }
+            
+            // 初始绘制
+            visualizer.update();
+            
+            // 窗口大小变化时重新绘制
+            window.addEventListener('resize', () => {
+                visualizer.update();
+            });
+        });
+    </script>
+</body>
+</html>
