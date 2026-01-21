@@ -137,7 +137,7 @@ export default function ResumePage() {
     setPdfSettings(prev => ({
       ...prev,
       format: name === 'width' || name === 'height' ? 'custom' : prev.format,
-      [name]: name === 'width' || name === 'height' || name === 'margin' ? parseFloat(value) : value
+      [name]: name === 'width' || name === 'height' || name === 'margin' ? (parseFloat(value) || prev[name]) : value
     }));
   };
 
@@ -148,13 +148,17 @@ export default function ResumePage() {
       'legal': { width: 216, height: 356 },
       'tabloid': { width: 279, height: 432 }
     };
-    setPdfSettings(prev => ({
-      ...prev,
-      format,
-      orientation: 'portrait',
-      width: formats[format].width,
-      height: formats[format].height
-    }));
+    setPdfSettings(prev => {
+      // Prevent unnecessary state updates when format is unchanged
+      if (prev.format === format) return prev;
+      return {
+        ...prev,
+        format,
+        orientation: 'portrait',
+        width: formats[format].width,
+        height: formats[format].height
+      };
+    });
   };
 
   return (
