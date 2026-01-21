@@ -1,9 +1,10 @@
 'use client'
 
- import { ProjectProps, resumeList } from '../constants';
+ import { ProjectProps, resumeList, ResumeData } from '../constants';
 import { useRef, useState } from 'react';
 import jsPDF from 'jspdf';
 import * as htmlToImage from 'html-to-image';
+import AIAssistant from './AIAssistant';
 
 export default function ResumePage() {
   const resumeRef = useRef<HTMLDivElement>(null);
@@ -18,8 +19,13 @@ export default function ResumePage() {
     height: 297,
     margin: 0
   });
+  const [customResume, setCustomResume] = useState<ResumeData | null>(null);
   
-  const currentResume = resumeList[currentResumeIndex];
+  const currentResume = customResume || resumeList[currentResumeIndex];
+  
+  const handleResumeUpdate = (updatedData: ResumeData) => {
+    setCustomResume(updatedData);
+  };
   
   const handlePrevResume = () => {
     setCurrentResumeIndex((prev) => (prev > 0 ? prev - 1 : resumeList.length - 1));
@@ -163,10 +169,12 @@ export default function ResumePage() {
       style={{
         background: '#f8fafc',
         display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        position: 'relative'
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+        position: 'relative',
+        padding: '20px'
       }}>
+      <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
       {/* 左箭头 */}
       <button
         onClick={handlePrevResume}
@@ -611,6 +619,10 @@ export default function ResumePage() {
           </div>
         </div>
       )}
+      </div>
+      <div style={{ width: '350px', flexShrink: 0, marginLeft: '20px' }}>
+        <AIAssistant resumeData={currentResume} onResumeUpdate={handleResumeUpdate} />
+      </div>
     </div>
   );
 }
