@@ -1,6 +1,6 @@
 'use client';
 import React, { useState } from 'react';
-import { Table, Form, Input, Button } from 'antd';
+import { Table } from 'antd';
 
 const dataSource = [
   {
@@ -36,9 +36,7 @@ const columns = [
 ]
 
 const Home = () => {
-  const [tableData, setTableData] = useState(dataSource);
-  const [tableColumns, setTableColumns] = useState(columns);
-  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+    const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const onSelectChange = (newSelectedRowKeys: React.Key[]) => {
     console.log('selectedRowKeys changed: ', newSelectedRowKeys);
     setSelectedRowKeys(newSelectedRowKeys);
@@ -52,7 +50,7 @@ const Home = () => {
   return (
     <>
       <div>User Table</div>
-      <Table dataSource={tableData} columns={tableColumns} rowSelection={rowSelection}/>
+      <Table dataSource={dataSource} columns={columns} rowSelection={rowSelection}/>
     
     </>
   )
