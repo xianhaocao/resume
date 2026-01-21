@@ -5,7 +5,7 @@ import { Layout, Menu, Card, Collapse, Typography } from 'antd';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { interviewData } from '../data/interviewData';
-import type { Category } from '../data/interviewData';
+import type { Category } from '../data/types';
 import MermaidDiagram from './MermaidDiagram';
 
 const { Sider, Content } = Layout;

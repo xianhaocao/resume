@@ -33,8 +33,8 @@ export default function ResumePage() {
     if (!resumeRef.current) return;
     setIsLoading(true);
     try {
-      const dataUrl = await htmlToImage.toJpeg(resumeRef.current, {
-        quality: 1,
+      const dataUrl = await htmlToImage.toPng(resumeRef.current, {
+        pixelRatio: 2,
         backgroundColor: '#fff'
       });
       setPreviewImage(dataUrl);
@@ -47,12 +47,29 @@ export default function ResumePage() {
     }
   };
 
+  const handleRegeneratePreview = async () => {
+    if (!resumeRef.current) return;
+    setIsLoading(true);
+    try {
+      const dataUrl = await htmlToImage.toPng(resumeRef.current, {
+        pixelRatio: 2,
+        backgroundColor: '#fff'
+      });
+      setPreviewImage(dataUrl);
+    } catch (error) {
+      console.error('PDF预览重新生成失败:', error);
+      alert('PDF预览重新生成失败，请稍后重试');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleDownloadPDF = async () => {
     if (!resumeRef.current) return;
     setIsLoading(true);
     try {
-      const dataUrl = await htmlToImage.toJpeg(resumeRef.current, {
-        quality: 1,
+      const dataUrl = await htmlToImage.toPng(resumeRef.current, {
+        pixelRatio: 2,
         backgroundColor: '#fff'
       });
 

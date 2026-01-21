@@ -1,4 +1,7 @@
 declare module 'html2pdf.js' {
-  const html2pdf: any;
+  type Html2Pdf = {
+    (): void;
+  };
+  const html2pdf: Html2Pdf;
   export default html2pdf;
 } 
