@@ -1,7 +1,7 @@
 'use client'
 
- import { ProjectProps, resumeList } from '../constants';
-import { useRef, useState } from 'react';
+import { ProjectProps, ResumeData, resumeList } from '../constants';
+import { useRef, useState, useEffect } from 'react';
 import jsPDF from 'jspdf';
 import * as htmlToImage from 'html-to-image';
 
@@ -19,14 +19,22 @@ export default function ResumePage() {
     margin: 0
   });
   
-  const currentResume = resumeList[currentResumeIndex];
+  // AI对话助手状态
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [messages, setMessages] = useState<{role: 'user' | 'assistant', content: string}[]>([]);
+  const [inputMessage, setInputMessage] = useState('');
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [currentAssistantMessage, setCurrentAssistantMessage] = useState('');
+  const [resumeData, setResumeData] = useState<ResumeData[]>(resumeList);
+  
+  const currentResume = resumeData[currentResumeIndex];
   
   const handlePrevResume = () => {
-    setCurrentResumeIndex((prev) => (prev > 0 ? prev - 1 : resumeList.length - 1));
+    setCurrentResumeIndex((prev) => (prev > 0 ? prev - 1 : resumeData.length - 1));
   };
   
   const handleNextResume = () => {
-    setCurrentResumeIndex((prev) => (prev < resumeList.length - 1 ? prev + 1 : 0));
+    setCurrentResumeIndex((prev) => (prev < resumeData.length - 1 ? prev + 1 : 0));
   };
 
   const handlePreviewPDF = async () => {
@@ -155,6 +163,101 @@ export default function ResumePage() {
       width: formats[format].width,
       height: formats[format].height
     }));
+  };
+
+  // AI对话助手功能
+  const handleSendMessage = async () => {
+    if (!inputMessage.trim()) return;
+
+    // 添加用户消息
+    const newUserMessage = { role: 'user' as const, content: inputMessage };
+    setMessages(prev => [...prev, newUserMessage]);
+    setInputMessage('');
+
+    // 开始流式回答
+    setIsStreaming(true);
+    setCurrentAssistantMessage('');
+
+    try {
+      // 模拟AI回答
+      await simulateAIResponse(inputMessage);
+    } catch (error) {
+      console.error('AI回答失败:', error);
+      setIsStreaming(false);
+      setCurrentAssistantMessage('抱歉，我暂时无法回答你的问题，请稍后再试。');
+      setMessages(prev => [...prev, { role: 'assistant' as const, content: '抱歉，我暂时无法回答你的问题，请稍后再试。' }]);
+    }
+  };
+
+  // 模拟AI流式回答
+  const simulateAIResponse = async (userMessage: string) => {
+    // 模拟不同类型的问题和回答
+    let response = '';
+    
+    if (userMessage.includes('修改') || userMessage.includes('更改') || userMessage.includes('更新')) {
+      // 模拟修改简历的回答
+      response = '好的，我已经为你修改了简历内容。请查看更新后的简历。';
+      
+      // 模拟修改简历数据
+      setTimeout(() => {
+        updateResumeContent(userMessage);
+      }, 1000);
+    } else if (userMessage.includes('你好') || userMessage.includes('Hi') || userMessage.includes('hello')) {
+      response = '你好！我是你的简历助手，有什么可以帮你的吗？你可以让我帮你修改简历内容，比如更新个人信息、项目经历等。';
+    } else if (userMessage.includes('简历') || userMessage.includes('内容')) {
+      response = '你的简历包含以下部分：个人信息、项目经历、工作经历、教育背景和自我评价。你想修改哪部分内容？';
+    } else {
+      response = '感谢你的提问。我是一个专门帮助你修改和优化简历的AI助手。请告诉我你想对简历做哪些修改，比如更新个人信息、项目描述、工作经历等。';
+    }
+
+    // 模拟流式输出
+    let index = 0;
+    const interval = setInterval(() => {
+      if (index < response.length) {
+        setCurrentAssistantMessage(prev => prev + response.charAt(index));
+        index++;
+      } else {
+        clearInterval(interval);
+        setIsStreaming(false);
+        setMessages(prev => [...prev, { role: 'assistant' as const, content: response }]);
+        setCurrentAssistantMessage('');
+      }
+    }, 50);
+  };
+
+  // 更新简历内容
+  const updateResumeContent = (userMessage: string) => {
+    setResumeData(prev => {
+      const newResumeData = [...prev];
+      const currentResume = { ...newResumeData[currentResumeIndex] };
+
+      // 简单的关键词匹配，实际应用中可以使用更复杂的NLP处理
+      if (userMessage.includes('姓名') || userMessage.includes('名字')) {
+        currentResume.name = '新姓名';
+      } else if (userMessage.includes('电话') || userMessage.includes('手机')) {
+        currentResume.contact.phone = '13812345678';
+      } else if (userMessage.includes('邮箱') || userMessage.includes('email')) {
+        currentResume.contact.email = 'newemail@example.com';
+      } else if (userMessage.includes('个人介绍') || userMessage.includes('自我描述')) {
+        currentResume.personalInfo = ['精通前端开发技术', '具有5年前端开发经验', '熟悉React、Vue等框架', '了解后端开发技术', '具备良好的团队协作能力'];
+      } else if (userMessage.includes('项目经历') || userMessage.includes('项目')) {
+        if (currentResume.projects && currentResume.projects.length > 0) {
+          currentResume.projects[0].name = '新的项目名称';
+          currentResume.projects[0].description = '这是一个新的项目描述，展示了项目的主要功能和目标。';
+        }
+      }
+
+      newResumeData[currentResumeIndex] = currentResume;
+      return newResumeData;
+    });
+  };
+
+  // 处理键盘回车发送消息
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
   };
 
   return (
@@ -294,6 +397,23 @@ export default function ResumePage() {
           }}
         >
           {isLoading ? '生成中...' : '下载 PDF'}
+        </button>
+        <button
+          onClick={() => setIsChatOpen(!isChatOpen)}
+          className=""
+          style={{
+            background: '#10b981',
+            color: '#fff',
+            padding: '8px 16px',
+            borderRadius: '8px',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+            fontSize: '0.875rem',
+            fontWeight: 500,
+            transition: 'background 0.2s',
+            cursor: 'pointer'
+          }}
+        >
+          {isChatOpen ? '关闭助手' : 'AI助手'}
         </button>
       </div>
       <div
@@ -608,6 +728,159 @@ export default function ResumePage() {
                 {isLoading ? '生成中...' : '下载 PDF'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI对话助手 */}
+      {isChatOpen && (
+        <div style={{
+          position: 'fixed',
+          bottom: 20,
+          right: 20,
+          width: 400,
+          height: 600,
+          background: '#fff',
+          borderRadius: 12,
+          boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+          zIndex: 1000,
+          display: 'flex',
+          flexDirection: 'column'
+        }}>
+          {/* 对话头部 */}
+          <div style={{
+            background: '#10b981',
+            color: '#fff',
+            padding: 16,
+            borderRadius: '12px 12px 0 0',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>简历AI助手</h3>
+            <button
+              onClick={() => setIsChatOpen(false)}
+              style={{
+                background: 'rgba(255,255,255,0.2)',
+                border: 'none',
+                color: '#fff',
+                borderRadius: 50,
+                width: 24,
+                height: 24,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              ×
+            </button>
+          </div>
+
+          {/* 对话内容 */}
+          <div style={{
+            flex: 1,
+            padding: 16,
+            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12
+          }}>
+            {/* 系统消息 */}
+            <div style={{
+              alignSelf: 'center',
+              background: '#f1f5f9',
+              padding: 8,
+              borderRadius: 16,
+              fontSize: 12,
+              color: '#64748b'
+            }}>
+              你好！我是你的简历助手，有什么可以帮你的吗？
+            </div>
+
+            {/* 消息列表 */}
+            {messages.map((message, index) => (
+              <div
+                key={index}
+                style={{
+                  alignSelf: message.role === 'user' ? 'flex-end' : 'flex-start',
+                  maxWidth: '80%'
+                }}
+              >
+                <div style={{
+                  background: message.role === 'user' ? '#10b981' : '#f1f5f9',
+                  color: message.role === 'user' ? '#fff' : '#1e293b',
+                  padding: 12,
+                  borderRadius: message.role === 'user' ? '12px 12px 0 12px' : '12px 12px 12px 0',
+                  fontSize: 14,
+                  lineHeight: 1.5
+                }}>
+                  {message.content}
+                </div>
+              </div>
+            ))}
+
+            {/* 正在输入的消息 */}
+            {isStreaming && (
+              <div style={{
+                alignSelf: 'flex-start',
+                maxWidth: '80%'
+              }}>
+                <div style={{
+                  background: '#f1f5f9',
+                  color: '#1e293b',
+                  padding: 12,
+                  borderRadius: '12px 12px 12px 0',
+                  fontSize: 14,
+                  lineHeight: 1.5
+                }}>
+                  {currentAssistantMessage}
+                  <span style={{ opacity: 0.6, animation: 'blink 1s infinite' }}>▋</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 输入区域 */}
+          <div style={{
+            padding: 16,
+            borderTop: '1px solid #e2e8f0',
+            display: 'flex',
+            gap: 8
+          }}>
+            <input
+              type="text"
+              value={inputMessage}
+              onChange={(e) => setInputMessage(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder="输入你的问题，例如：修改个人信息"
+              style={{
+                flex: 1,
+                padding: 12,
+                border: '1px solid #e2e8f0',
+                borderRadius: 8,
+                fontSize: 14,
+                outline: 'none',
+                resize: 'none'
+              }}
+            />
+            <button
+              onClick={handleSendMessage}
+              disabled={!inputMessage.trim()}
+              style={{
+                background: inputMessage.trim() ? '#10b981' : '#94a3b8',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 8,
+                padding: '0 16px',
+                cursor: inputMessage.trim() ? 'pointer' : 'not-allowed',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              发送
+            </button>
           </div>
         </div>
       )}
