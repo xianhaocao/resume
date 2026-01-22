@@ -1,13 +1,15 @@
 'use client'
 
- import { ProjectProps, resumeList } from '../constants';
+import { ProjectProps, ResumeData, resumeList } from '../constants';
 import { useRef, useState } from 'react';
 import jsPDF from 'jspdf';
 import * as htmlToImage from 'html-to-image';
+import AIAssistant from './AIAssistant';
 
 export default function ResumePage() {
   const resumeRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [resumeDataList, setResumeDataList] = useState<ResumeData[]>(resumeList);
   const [currentResumeIndex, setCurrentResumeIndex] = useState(0);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
@@ -19,14 +21,20 @@ export default function ResumePage() {
     margin: 0
   });
   
-  const currentResume = resumeList[currentResumeIndex];
+  const currentResume = resumeDataList[currentResumeIndex];
   
   const handlePrevResume = () => {
-    setCurrentResumeIndex((prev) => (prev > 0 ? prev - 1 : resumeList.length - 1));
+    setCurrentResumeIndex((prev) => (prev > 0 ? prev - 1 : resumeDataList.length - 1));
   };
   
   const handleNextResume = () => {
-    setCurrentResumeIndex((prev) => (prev < resumeList.length - 1 ? prev + 1 : 0));
+    setCurrentResumeIndex((prev) => (prev < resumeDataList.length - 1 ? prev + 1 : 0));
+  };
+
+  const handleResumeUpdate = (updatedData: ResumeData) => {
+    setResumeDataList(prev => prev.map((resume, index) => 
+      index === currentResumeIndex ? updatedData : resume
+    ));
   };
 
   const handlePreviewPDF = async () => {
@@ -611,6 +619,12 @@ export default function ResumePage() {
           </div>
         </div>
       )}
+
+      {/* AI对话助手 */}
+      <AIAssistant 
+        resumeData={currentResume} 
+        onResumeUpdate={handleResumeUpdate} 
+      />
     </div>
   );
 }
