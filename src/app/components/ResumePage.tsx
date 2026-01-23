@@ -1,9 +1,10 @@
 'use client'
 
- import { ProjectProps, resumeList } from '../constants';
+import { ProjectProps, resumeList } from '../constants';
 import { useRef, useState } from 'react';
 import jsPDF from 'jspdf';
 import * as htmlToImage from 'html-to-image';
+import AIChatAssistant from './AIChatAssistant';
 
 export default function ResumePage() {
   const resumeRef = useRef<HTMLDivElement>(null);
@@ -611,6 +612,9 @@ export default function ResumePage() {
           </div>
         </div>
       )}
+
+      {/* AI 对话助手 */}
+      <AIChatAssistant resumeData={currentResume} />
     </div>
   );
 }
