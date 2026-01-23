@@ -4,6 +4,7 @@
 import { useRef, useState } from 'react';
 import jsPDF from 'jspdf';
 import * as htmlToImage from 'html-to-image';
+import AIAssistant from './AIAssistant';
 
 export default function ResumePage() {
   const resumeRef = useRef<HTMLDivElement>(null);
@@ -611,6 +612,7 @@ export default function ResumePage() {
           </div>
         </div>
       )}
+      <AIAssistant />
     </div>
   );
 }
